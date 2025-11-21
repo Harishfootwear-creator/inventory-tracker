@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Inventory Tracker</title>
+    <style>
+        /* --- Zero-Dependency CSS (No Internet Required) --- */
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --danger: #dc2626;
+            --success: #22c55e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            height: fit-content;
+        }
+
+        h1 { font-size: 1.875rem; font-weight: 700; display: flex; align-items: center; color: var(--text-main); }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-main); }
+        p { font-size: 0.875rem; color: var(--text-muted); line-height: 1.5; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 0.875rem;
+            color: white;
+            white-space: nowrap; /* Prevent text wrap on buttons */
+        }
+        .btn-primary { background-color: var(--primary); }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-success { background-color: var(--success); }
+        .btn-danger { 
+            background-color: transparent; 
+            color: var(--danger); 
+            padding: 0.25rem 0.5rem; 
+        }
+        .btn-danger:hover { background-color: #fee2e2; }
+        .btn:disabled { background-color: #9ca3af; cursor: not-allowed; }
+
+        .logout-btn {
+            background-color: #fee2e2;
+            color: var(--danger);
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.15s;
+        }
+        input:focus { outline: none; border-color: var(--primary); ring: 2px solid var(--primary); }
+
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-wrap { flex-wrap: wrap; }
+        .justify-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mr-2 { margin-right: 0.5rem; }
+        
+        .login-box {
+            background-color: #f9fafb;
+            padding: 3rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            background-color: #eef2ff;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Adjust input grid for small screens */
+        @media (max-width: 768px) {
+            .input-grid { grid-template-columns: repeat(2, 1fr); }
+            .input-grid #productName { grid-column: span 2; }
+            .input-grid #barcodeId, .input-grid #imageInputWrapper { grid-column: span 2; }
+        }
+        @media (max-width: 480px) {
+             .input-grid { grid-template-columns: 1fr; }
+             .input-grid > * { grid-column: span 1 !important; }
+        }
+
+
+        .table-container {
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th { 
+            background-color: #f9fafb; 
+            text-align: left; 
+            padding: 0.75rem 0.5rem; 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            color: var(--text-muted); 
+            font-weight: 600;
+        }
+        td { 
+            padding: 0.5rem 0.5rem; 
+            border-top: 1px solid var(--border-color); 
+            font-size: 0.875rem; 
+            vertical-align: middle;
+        }
+        tr:hover { background-color: #f9fafb; }
+        .text-right { text-align: right; }
+        
+        .total-box {
+            background-color: #eef2ff;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 1.125rem;
+        }
+        .error-msg { color: var(--danger); font-size: 0.875rem; margin-bottom: 1rem; }
+        svg { width: 20px; height: 20px; display: inline-block; vertical-align: middle; }
+
+        .product-img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 8px;
+            border: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        .image-input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: flex-start;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Login Screen -->
+        <div id="loginScreen" class="login-box">
+            <h2>Inventory Access</h2>
+            <div id="authMessage" class="error-msg hidden"></div>
+            
+            <form id="loginForm">
+                <p class="mb-4">
+                    <strong>Offline Mode:</strong> No internet required.
+                </p>
+                <input type="text" id="loginUsername" placeholder="Username" required value="aditya">
+                <input type="password" id="loginPassword" placeholder="Password" required value="9050">
+
+                <button type="submit" id="loginButton" class="btn btn-primary" style="width: 100%">
+                    Log In
+                </button>
+            </form>
+        </div>
+
+        <!-- Main Application Content -->
+        <div id="appContent" class="hidden">
+            <header class="mb-6" style="border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem;">
+                <h1>
+                    <!-- SVG Icon: Inbox -->
+                    <svg class="mr-2" style="color: var(--primary); width: 32px; height: 32px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                    </svg>
+                    Inventory Dashboard
+                </h1>
+                <p id="storageStatus">Status: Checking storage...</p>
+                <button id="logoutButton" class="logout-btn">Log Out</button>
+            </header>
+    
+            <!-- Product Input Form -->
+            <section>
+                <h2 style="color: var(--primary)">Add New Product</h2>
+                <form id="productForm" class="input-grid">
+                    <input type="text" id="productName" placeholder="Product Name" required style="grid-column: span 4; margin-bottom: 0;">
+                    
+                    <input type="number" id="productQuantity" placeholder="Qty" required min="1" style="margin-bottom: 0;">
+                    <input type="number" id="productPrice" placeholder="Price" required step="0.01" min="0" style="margin-bottom: 0;">
+
+                    <input type="text" id="barcodeId" placeholder="Barcode ID (Optional)" style="margin-bottom: 0;">
+                    <button type="button" class="btn btn-primary" onclick="simulateBarcodeScan()">Scan Barcode</button>
+
+                    <div id="imageInputWrapper" class="image-input-wrapper">
+                         <input type="file" id="productImageFile" accept="image/*" style="width: 100%; padding: 0.5rem 0; margin: 0; border: none; font-size: 0.8rem;">
+                         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 5px;">Add Product</button>
+                    </div>
+                   
+                </form>
+                <p id="formMessage" class="error-msg hidden" style="margin-top: -1rem; margin-bottom: 1.5rem;"></p>
+            </section>
+    
+            <!-- Product List Area -->
+            <section>
+                <div class="flex justify-between items-center mb-4">
+                    <h2>Current Inventory</h2>
+                    <button id="exportButton" class="btn btn-success" disabled>
+                        <!-- SVG Icon: Download -->
+                        <svg class="mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export CSV
+                    </button>
+                </div>
+    
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 35%">Product & Image</th>
+                                <th style="width: 15%">Barcode ID</th>
+                                <th style="width: 15%">Qty</th>
+                                <th style="width: 15%">Price</th>
+                                <th class="text-right" style="width: 20%">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productList">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                    <div id="emptyRow" style="padding: 2rem; text-align: center; color: #6b7280;" class="hidden">
+                        No products found. Add one above!
+                    </div>
+                </div>
+    
+                <div class="total-box">
+                    <span>Total Value:</span>
+                    <span id="totalValue" style="color: var(--primary)">$0.00</span>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Data Handler (Bulletproof Storage) ---
+        // This wrapper ensures the app works even if double-clicked (file://) where localStorage might be blocked
+        const DataStore = {
+            memoryProducts: [],
+            memoryAuth: null,
+            useLocalStorage: true,
+
+            init: function() {
+                try {
+                    localStorage.setItem('__test__', '1');
+                    localStorage.removeItem('__test__');
+                } catch (e) {
+                    this.useLocalStorage = false;
+                    console.warn('Local Storage blocked. Using temporary memory.');
+                    document.getElementById('storageStatus').textContent = "Status: Temporary Memory Mode (Double-click detected)";
+                }
+                
+                if (this.useLocalStorage) {
+                    document.getElementById('storageStatus').textContent = "Status: Saved to Browser Storage";
+                }
+            },
+
+            getProducts: function() {
+                if (this.useLocalStorage) {
+                    const data = localStorage.getItem('inventory_products');
+                    return data ? JSON.parse(data) : [];
+                }
+                return this.memoryProducts;
+            },
+
+            saveProducts: function(products) {
+                if (this.useLocalStorage) {
+                    localStorage.setItem('inventory_products', JSON.stringify(products));
+                } else {
+                    this.memoryProducts = products;
+                }
+            },
+
+            getAuth: function() {
+                if (this.useLocalStorage) {
+                    return localStorage.getItem('inventory_auth');
+                }
+                return this.memoryAuth;
+            },
+
+            setAuth: function(value) {
+                if (this.useLocalStorage) {
+                    if (value) localStorage.setItem('inventory_auth', value);
+                    else localStorage.removeItem('inventory_auth');
+                } else {
+                    this.memoryAuth = value;
+                }
+            }
+        };
+
+        // --- Application Logic ---
+        let products = [];
+        const VALID_USERNAME = 'aditya';
+        const VALID_PASSWORD = '9050';
+        
+        // DOM Elements
+        const productForm = document.getElementById('productForm');
+        const productImageFile = document.getElementById('productImageFile');
+        const productListEl = document.getElementById('productList');
+        const emptyRow = document.getElementById('emptyRow');
+        const totalValueEl = document.getElementById('totalValue');
+        const exportButton = document.getElementById('exportButton');
+        const formMessageEl = document.getElementById('formMessage');
+        const logoutButton = document.getElementById('logoutButton');
+        const loginScreenEl = document.getElementById('loginScreen');
+        const appContentEl = document.getElementById('appContent');
+        const loginForm = document.getElementById('loginForm');
+        const authMessageEl = document.getElementById('authMessage');
+
+        function initApp() {
+            DataStore.init();
+            
+            // Check Login
+            if (DataStore.getAuth() === 'true') {
+                showAppContent();
+                loadProducts();
+            } else {
+                showLoginScreen();
+            }
+        }
+
+        function loadProducts() {
+            products = DataStore.getProducts();
+            products.sort((a, b) => b.id - a.id);
+            renderInventory();
+        }
+
+        function handleMockLogin(e) {
+            e.preventDefault();
+            authMessageEl.classList.add('hidden');
+            const u = document.getElementById('loginUsername').value;
+            const p = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginButton');
+            
+            btn.disabled = true; btn.textContent = 'Verifying...';
+
+            setTimeout(() => {
+                if (u === VALID_USERNAME && p === VALID_PASSWORD) {
+                    DataStore.setAuth('true');
+                    showAppContent();
+                    loadProducts();
+                } else {
+                    authMessageEl.textContent = 'Invalid username or password.';
+                    authMessageEl.classList.remove('hidden');
+                }
+                btn.disabled = false; btn.textContent = 'Log In';
+            }, 600);
+        }
+
+        function handleLogout() {
+            DataStore.setAuth(null);
+            showLoginScreen("Logged out successfully.");
+        }
+
+        function showLoginScreen(msg = null) {
+            appContentEl.classList.add('hidden');
+            loginScreenEl.classList.remove('hidden');
+            if(msg) { authMessageEl.textContent = msg; authMessageEl.classList.remove('hidden'); }
+            else { authMessageEl.classList.add('hidden'); }
+        }
+
+        function showAppContent() {
+            loginScreenEl.classList.add('hidden');
+            appContentEl.classList.remove('hidden');
+        }
+        
+        // Barcode Scanner Simulation
+        window.simulateBarcodeScan = function() {
+            const barcodeIdInput = document.getElementById('barcodeId');
+            const newId = Math.floor(Math.random() * 900000000000) + 100000000000; // 12-digit mock barcode
+            barcodeIdInput.value = newId.toString();
+        }
+
+        function addProduct(e) {
+            e.preventDefault();
+            formMessageEl.classList.add('hidden');
+            const name = document.getElementById('productName').value.trim();
+            const qty = parseInt(document.getElementById('productQuantity').value, 10);
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const barcode = document.getElementById('barcodeId').value.trim();
+            const imageFile = productImageFile.files[0];
+            let imageBase64 = '';
+
+            if (!name || isNaN(qty) || qty <= 0 || isNaN(price) || price < 0) {
+                formMessageEl.textContent = "Please enter valid name, quantity, and price.";
+                formMessageEl.classList.remove('hidden');
+                return;
+            }
+
+            // Handle image upload and conversion to Base64 (needed for localStorage)
+            if (imageFile) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    imageBase64 = event.target.result;
+                    // Now that we have the Base64 data, save the product
+                    saveNewProduct(name, qty, price, barcode, imageBase64);
+                };
+                reader.readAsDataURL(imageFile);
+            } else {
+                // Save product without image
+                saveNewProduct(name, qty, price, barcode, '');
+            }
+        }
+        
+        function saveNewProduct(name, qty, price, barcode, imageBase64) {
+             products.unshift({ 
+                id: Date.now(), 
+                name, 
+                quantity: qty, 
+                price, 
+                barcodeId: barcode,
+                image: imageBase64 // Base64 string or empty
+            });
+            DataStore.saveProducts(products);
+            
+            // Reset form fields
+            document.getElementById('productName').value = '';
+            document.getElementById('productQuantity').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('barcodeId').value = '';
+            productImageFile.value = ''; // Clear file input
+            
+            document.getElementById('productName').focus();
+            renderInventory();
+        }
+
+
+        // Make global for button onclick
+        window.deleteProduct = function(id) {
+            products = products.filter(p => p.id != id);
+            DataStore.saveProducts(products);
+            renderInventory();
+        };
+
+        function exportToCSV() {
+            if (!products.length) return;
+            // Note: Image Base64 is too long for CSV and is omitted here
+            const headers = ["ID,Barcode ID,Name,Quantity,Price,Total"];
+            const rows = products.map(p => 
+                `${p.id},"${p.barcodeId}", "${p.name.replace(/"/g, '""')}",${p.quantity},${p.price.toFixed(2)},${(p.quantity*p.price).toFixed(2)}`
+            );
+            const csv = headers.concat(rows).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `inventory_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function renderInventory() {
+            productListEl.innerHTML = '';
+            let total = 0;
+            
+            if (products.length === 0) {
+                emptyRow.classList.remove('hidden');
+                exportButton.disabled = true;
+                totalValueEl.textContent = '$0.00';
+                return;
+            }
+            
+            emptyRow.classList.add('hidden');
+            exportButton.disabled = false;
+
+            products.forEach(p => {
+                total += p.quantity * p.price;
+                const tr = document.createElement('tr');
+                const imageHtml = p.image 
+                    ? `<img src="${p.image}" class="product-img" alt="Product Image">` 
+                    : '';
+
+                tr.innerHTML = `
+                    <td>
+                        <div class="flex items-center">
+                            ${imageHtml}
+                            <span>${p.name}</span>
+                        </div>
+                    </td>
+                    <td>${p.barcodeId || 'N/A'}</td>
+                    <td>${p.quantity}</td>
+                    <td>$${p.price.toFixed(2)}</td>
+                    <td class="text-right">
+                        <button class="btn btn-danger" onclick="deleteProduct(${p.id})">Delete</button>
+                    </td>
+                `;
+                productListEl.appendChild(tr);
+            });
+            totalValueEl.textContent = `$${total.toFixed(2)}`;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            productForm.addEventListener('submit', addProduct);
+            loginForm.addEventListener('submit', handleMockLogin);
+            logoutButton.addEventListener('click', handleLogout);
+            exportButton.addEventListener('click', exportToCSV);
+            initApp();
+        });
+    </script>
+</body>
+</html>
